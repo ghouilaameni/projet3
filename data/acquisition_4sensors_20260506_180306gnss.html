@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+    
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="https://netdna.bootstrapcdn.com/bootstrap/3.0.0/css/bootstrap-glyphicons.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.2.0/css/all.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/python-visualization/folium/folium/templates/leaflet.awesome.rotate.min.css"/>
+    
+            <meta name="viewport" content="width=device-width,
+                initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+            <style>
+                #map_98cfb22d139eb3ca567bc94ddc1dae0b {
+                    position: relative;
+                    width: 100.0%;
+                    height: 100.0%;
+                    left: 0.0%;
+                    top: 0.0%;
+                }
+                .leaflet-container { font-size: 1rem; }
+            </style>
+
+            <style>html, body {
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            </style>
+
+            <style>#map {
+                position:absolute;
+                top:0;
+                bottom:0;
+                right:0;
+                left:0;
+                }
+            </style>
+
+            <script>
+                L_NO_TOUCH = false;
+                L_DISABLE_3D = false;
+            </script>
+
+        
+</head>
+<body>
+    
+    
+            <div class="folium-map" id="map_98cfb22d139eb3ca567bc94ddc1dae0b" ></div>
+        
+</body>
+<script>
+    
+    
+            var map_98cfb22d139eb3ca567bc94ddc1dae0b = L.map(
+                "map_98cfb22d139eb3ca567bc94ddc1dae0b",
+                {
+                    center: [49.38527633333333, 1.0683415],
+                    crs: L.CRS.EPSG3857,
+                    ...{
+  "zoom": 12,
+  "zoomControl": true,
+  "preferCanvas": false,
+}
+
+                }
+            );
+
+            
+
+        
+    
+            var tile_layer_eab86a234930651cc1bf2c71045a0be3 = L.tileLayer(
+                "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                {
+  "minZoom": 0,
+  "maxZoom": 19,
+  "maxNativeZoom": 19,
+  "noWrap": false,
+  "attribution": "\u0026copy; \u003ca href=\"https://www.openstreetmap.org/copyright\"\u003eOpenStreetMap\u003c/a\u003e contributors",
+  "subdomains": "abc",
+  "detectRetina": false,
+  "tms": false,
+  "opacity": 1,
+}
+
+            );
+        
+    
+            tile_layer_eab86a234930651cc1bf2c71045a0be3.addTo(map_98cfb22d139eb3ca567bc94ddc1dae0b);
+        
+    
+            var poly_line_cfb857e32c617863e83636b9d3051898 = L.polyline(
+                [[49.38527633333333, 1.0683415], [49.38529366666667, 1.0683348333333331], [49.385306, 1.0683215], [49.3853285, 1.0683053333333334], [49.38534333333333, 1.0683018333333334], [49.385353, 1.0683031666666667], [49.385360166666665, 1.0683025], [49.3853625, 1.0682958333333332], [49.3853565, 1.0682938333333334], [49.3853505, 1.0682906666666667], [49.385347, 1.0682756666666666], [49.3853355, 1.0682623333333334], [49.38532833333333, 1.0682526666666667], [49.38532116666666, 1.0682421666666666], [49.385317666666666, 1.0682301666666667], [49.38531283333333, 1.0682181666666666], [49.3853085, 1.0682033333333334], [49.38530333333333, 1.0681923333333334], [49.385302, 1.0681733333333334], [49.3853, 1.0681563333333333], [49.3852985, 1.0681465], [49.38529533333333, 1.0681398333333334], [49.38528583333333, 1.0681348333333334], [49.385277333333335, 1.0681181666666666], [49.38527633333333, 1.0681016666666667], [49.385270166666665, 1.0680915], [49.38526316666667, 1.068081], [49.385257, 1.068069], [49.38524983333333, 1.0680588333333334], [49.385246333333335, 1.0680476666666667], [49.385243333333335, 1.068034666666667], [49.38524116666667, 1.0680151666666666], [49.385237333333336, 1.067999666666667], [49.385230166666666, 1.0679881666666666], [49.38521866666667, 1.067978], [49.38520916666667, 1.067969], [49.38519983333333, 1.0679568333333334], [49.38518633333333, 1.0679503333333331], [49.38517433333333, 1.0679413333333334], [49.385160166666665, 1.0679323333333333], [49.385149166666665, 1.0679205], [49.385141833333336, 1.0679035], [49.38513266666666, 1.0678896666666666], [49.38512133333333, 1.0678758333333334], [49.385109166666666, 1.067861333333333], [49.38509916666667, 1.0678466666666666], [49.3850895, 1.0678308333333333], [49.3850805, 1.0678145], [49.38507083333333, 1.0677996666666667], [49.385060333333335, 1.0677875], [49.38507483333333, 1.0677745], [49.385047, 1.0677645], [49.38503933333333, 1.0677601666666667], [49.38503383333333, 1.0677615], [49.385030666666665, 1.067764333333333], [49.38503033333333, 1.0677636666666668], [49.38503133333333, 1.0677593333333333], [49.38503133333333, 1.0677556666666668], [49.385038, 1.0677466666666666], [49.38504516666666, 1.0677385], [49.38505166666667, 1.067737], [49.385059, 1.0677318333333334], [49.3850645, 1.0677346666666667]],
+                {"bubblingMouseEvents": true, "color": "blue", "dashArray": null, "dashOffset": null, "fill": false, "fillColor": "blue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 1, "smoothFactor": 1.0, "stroke": true, "weight": 2.5}
+            ).addTo(map_98cfb22d139eb3ca567bc94ddc1dae0b);
+        
+</script>
+</html>
