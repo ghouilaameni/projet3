@@ -1,0 +1,13 @@
+numpy
+pandas
+pandas-stubs
+matplotlib
+folium
+evdev; sys_platform == 'linux'
+RPLCD
+filterpy
+scipy
+pymap3d
+ipykernel
+jupyterlab
+plotly

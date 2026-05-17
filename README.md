@@ -1,4 +1,4 @@
-# PI_IT
+# ITI_ITINERAIRE_20252026
 
 
 
@@ -15,14 +15,14 @@ Already a pro? Just edit this README.md and make it your own. Want to make it ea
 
 ```
 cd existing_repo
-git remote add origin https://gitlab.insa-rouen.fr/mbenammar/pi_it.git
+git remote add origin https://gitlab.insa-rouen.fr/mgouzouhellot/iti_itineraire_20252026.git
 git branch -M main
 git push -uf origin main
 ```
 
 ## Integrate with your tools
 
-* [Set up project integrations](https://gitlab.insa-rouen.fr/mbenammar/pi_it/-/settings/integrations)
+* [Set up project integrations](https://gitlab.insa-rouen.fr/mgouzouhellot/iti_itineraire_20252026/-/settings/integrations)
 
 ## Collaborate with your team
 
