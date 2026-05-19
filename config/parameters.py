@@ -4,8 +4,8 @@
 
 MIN_DETECTION_RANGE = 0                 # Portée minimale appliquée du LiDAR en mm
 MAX_DETECTION_RANGE = 12000               # Portée maximale appliquée du LiDAR en mm
-MIN_DETECTION_ANGLE = -5                      # Angle minimal du scan en degrés
-MAX_DETECTION_ANGLE = 5                    # Angle maximal du scan en degrés
+MIN_DETECTION_ANGLE = 0                      # Angle minimal du scan en degrés
+MAX_DETECTION_ANGLE = 360                  # Angle maximal du scan en degrés
 QUALITY_THRESHOLD = 15              # Seuil de qualité des mesures du LiDAR (entre 0 et 15)
 SCAN_SKIP = 3                    # Ignorer X scans pour alléger l'affichage (via stream_scan.py)
 
@@ -35,7 +35,7 @@ CAMERA_RESOLUTION = (1280, 720)
 #   30
 #   60
 # Mettre None pour laisser la caméra choisir automatiquement
-CAMERA_FRAMERATE = 15
+CAMERA_FRAMERATE = 15   
 
 
 # Temps d'exposition en microsecondes (µs)
@@ -102,3 +102,19 @@ CAMERA_SHARPNESS = 1.0
 #               GPS PARAMETERS
 ##################################################
 MODE_GNSS = 'gps_beidou_glonass'
+
+
+##################################################
+#               IMU PARAMETERS
+##################################################
+# Paramètres de l'IMU
+ACCEL_RANGE = 2       #test2       # Plage de mesure de l'accéléromètre (g)
+ACCEL_FREQ = 208            # Fréquence d'échantillonnage de l'accéléromètre (Hz)  
+GYRO_RANGE = 250                 # Plage de mesure du gyroscope (dps)
+GYRO_FREQ = 208            # Fréquence d'échantillonnage du gyroscope (Hz)
+
+##################################################
+#               MAGNETOMETRE PARAMETERS
+##################################################
+MAGNETO_RANGE=4               # Plage de mesure du magnétomètre (gauss)
+MAGNETO_FREQ=10                 # Fréquence d'échantillonnage du magnétomètre (Hz)

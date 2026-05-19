@@ -153,8 +153,8 @@ def main(calibration_file=None, show_stream=True, size=None):
     else:
         calibration = None
 
-    button = Button(PORT_BUTTON)
-    led = LED(PORT_LED)
+    button = Button.Button(PORT_BUTTON)
+    led = LED.LED(PORT_LED)
 
     ACQUISITION_PATH.mkdir(parents=True, exist_ok=True)
 
