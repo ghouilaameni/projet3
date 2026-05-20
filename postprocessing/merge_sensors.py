@@ -10,9 +10,165 @@ from scipy.linalg import svd
 import plotly.graph_objects as go
 import matplotlib.pyplot as plt 
 from scipy.signal import savgol_filter
+from filterpy.kalman import ExtendedKalmanFilter
 
 from utils.data_utils import get_sensor_data, project_geodetic_to_enu
 
+def compute_jacobian_F(state, dt, u, fx_func):
+    """
+    Computes the Jacobian matrix (F) of the non-linear state transition 
+    function using central finite differences.
+    """
+    eps = 1e-5
+    F = np.zeros((9, 9))
+    
+    for i in range(9):
+        state_plus = state.copy()
+        state_plus[i] += eps
+        state_minus = state.copy()
+        state_minus[i] -= eps
+        
+        f_plus = fx_func(state_plus, dt, u)
+        f_minus = fx_func(state_minus, dt, u)
+        
+        diff = f_plus - f_minus
+        
+        # Ensure angular differences wrap correctly [-pi, pi] to prevent massive derivative spikes
+        for j in [6, 7, 8]:
+            diff[j] = normalize_angle(diff[j])
+            
+        F[:, i] = diff / (2 * eps)
+        
+    return F
+
+def merge_sensors_ekf(synced_gps_data, imu_data, hx, fx, dt, init_yaw =0.0):
+    dim_x = 9
+    dim_z = 3
+
+    # Initialize the Extended Kalman Filter
+    ekf = ExtendedKalmanFilter(dim_x=dim_x, dim_z=dim_z)
+
+    # ---------------------------------------------------------
+    # Initial state setup
+    # ---------------------------------------------------------
+    first_imu = imu_data.iloc[0]
+    ax0 = first_imu['accel_x_g'] * 9.80665
+    ay0 = first_imu['accel_y_g'] * 9.80665
+    az0 = first_imu['accel_z_g'] * 9.80665
+    
+    init_roll = np.arctan2(ay0, az0)
+    init_pitch = np.arctan2(-ax0, np.sqrt(ay0**2 + az0**2))
+
+    
+    ekf.x = np.array([0., 0., 0., 0., 0., 0., init_roll, init_pitch, init_yaw])
+    ekf.P = np.diag([5.0, 5.0, 5.0, 1.0, 1.0, 1.0, 0.5, 0.5, 0.5]) ** 2
+
+    # ---------------------------------------------------------
+    # Hardcoded Standard Deviations
+    # ---------------------------------------------------------
+    std_ax = 0.23829836782116545
+    std_ay = 0.10083849265258597
+    std_az = 0.14935521471695387
+    
+    std_wx = 0.0009033103038896362
+    std_wy = 0.009871855095840803
+    std_wz = 0.005247975255231511
+    
+    std_gps_x = 0.31866192636365853
+    std_gps_y = 0.29660521335606005
+    std_gps_z = 0.22499545012126337
+
+    # ---------------------------------------------------------
+    # Matrices Definition (Q, R)
+    # ---------------------------------------------------------
+    q_pos_x = 0.5 * std_ax * (dt ** 2)
+    q_pos_y = 0.5 * std_ay * (dt ** 2)
+    q_pos_z = 0.5 * std_az * (dt ** 2)
+    
+    q_vel_x = std_ax * dt
+    q_vel_y = std_ay * dt
+    q_vel_z = std_az * dt
+    
+    q_rot_roll = std_wx * dt
+    q_rot_pitch = std_wy * dt
+    q_rot_yaw = std_wz * dt
+    
+    ekf.Q = np.diag([
+        q_pos_x, q_pos_y, q_pos_z, 
+        q_vel_x, q_vel_y, q_vel_z, 
+        q_rot_roll, q_rot_pitch, q_rot_yaw
+    ]) ** 2
+
+    ekf.R = np.diag([
+        std_gps_x ** 2, 
+        std_gps_y ** 2, 
+        std_gps_z ** 2
+    ])
+
+    # ---------------------------------------------------------
+    # Measurement Jacobian Helper
+    # ---------------------------------------------------------
+    def H_jacobian(x):
+        """
+        Returns the Jacobian of the measurement function.
+        Since hx(x) is just [x[0], x[1], x[2]], the derivative is a constant matrix.
+        """
+        H = np.zeros((3, 9))
+        H[0, 0] = 1.0
+        H[1, 1] = 1.0
+        H[2, 2] = 1.0
+        return H
+
+    filtered_states = []
+
+    for i in range(len(imu_data)):
+        imu_row = imu_data.iloc[i]
+        gps_row = synced_gps_data.iloc[i]
+
+        ax = imu_row['accel_x_g'] * 9.80665
+        ay = imu_row['accel_y_g'] * 9.80665
+        az = imu_row['accel_z_g'] * 9.80665
+        wx = np.deg2rad(imu_row['gyro_x_dps'])
+        wy = np.deg2rad(imu_row['gyro_y_dps'])
+        wz = np.deg2rad(imu_row['gyro_z_dps'])
+
+        imu_accel = [ax, ay, az, wx, wy, wz]
+
+        # Symmetrize P to prevent numerical instability over time
+        ekf.P = (ekf.P + ekf.P.T) / 2.0
+        np.fill_diagonal(ekf.P, ekf.P.diagonal() + 1e-9)
+        
+        # ---------------------------------------------------------
+        # 1. PREDICT STEP 
+        # ---------------------------------------------------------
+        F = compute_jacobian_F(ekf.x, dt, imu_accel, fx)
+        x_pred = fx(ekf.x, dt, imu_accel)
+        P_pred = F @ ekf.P @ F.T + ekf.Q
+        
+        ekf.x = x_pred
+        ekf.P = P_pred
+        
+        for idx in [6, 7, 8]:
+            ekf.x[idx] = normalize_angle(ekf.x[idx])
+
+        # ---------------------------------------------------------
+        # 2. UPDATE STEP 
+        # ---------------------------------------------------------
+        z = np.array([gps_row['x'], gps_row['y'], gps_row['z']])
+        
+        # FilterPy EKF requires the measurement function and its Jacobian
+        ekf.update(z, HJacobian=H_jacobian, Hx=hx)
+        
+        for idx in [6, 7, 8]:
+            ekf.x[idx] = normalize_angle(ekf.x[idx])
+
+        filtered_states.append(ekf.x.copy())
+
+    fused_filtered_data_df = pd.DataFrame(
+        filtered_states,
+        columns=['est_x', 'est_y', 'est_z', 'est_vx', 'est_vy', 'est_vz', 'est_roll', 'est_pitch', 'est_yaw']
+    )
+    return fused_filtered_data_df
 
 def state_mean(sigmas, Wm):
     """
@@ -81,16 +237,16 @@ def hx(state):
     return np.array([state[0], state[1], state[2]])
 
 
-def merge_sensors(gps_data, imu_data, hx, fx, dt):
+import numpy as np
+import pandas as pd
+from filterpy.kalman import UnscentedKalmanFilter, MerweScaledSigmaPoints
+
+def merge_sensors(synced_gps_data, imu_data, hx, fx, dt, init_yaw = 0.0):
     dim_x = 9
     dim_z = 3
 
     points = MerweScaledSigmaPoints(
-        n=dim_x, 
-        alpha=1e-3,  
-        beta=2.0,    
-        kappa=0.0,   
-        subtract=residual_x
+        n=dim_x, alpha=1e-3, beta=2.0, kappa=0.0, subtract=residual_x
     )
 
     ukf = UnscentedKalmanFilter(
@@ -98,6 +254,7 @@ def merge_sensors(gps_data, imu_data, hx, fx, dt):
         x_mean_fn=state_mean, residual_x=residual_x
     )
 
+    # Initial state setup
     first_imu = imu_data.iloc[0]
     ax0 = first_imu['accel_x_g'] * 9.80665
     ay0 = first_imu['accel_y_g'] * 9.80665
@@ -105,32 +262,72 @@ def merge_sensors(gps_data, imu_data, hx, fx, dt):
     
     init_roll = np.arctan2(ay0, az0)
     init_pitch = np.arctan2(-ax0, np.sqrt(ay0**2 + az0**2))
-    init_yaw = 0.0 
     
     ukf.x = np.array([0., 0., 0., 0., 0., 0., init_roll, init_pitch, init_yaw])
     ukf.P = np.diag([5.0, 5.0, 5.0, 1.0, 1.0, 1.0, 0.5, 0.5, 0.5]) ** 2
 
+    # ---------------------------------------------------------
+    # Hardcoded Standard Deviations
+    # ---------------------------------------------------------
+    #{'gps_pos': [0.31866192636365853, 0.29660521335606005, 0.22499545012126337], 'imu_accel': [0.12050746108979685, 0.055438732491392494, 0.0804588145515322], 'imu_gyro': [0.0007488765435705445, 0.00798383134660802, 0.00388816565378455]}
 
-    q_pos = 0.01
-    q_vel = 0.05
-    q_rot = np.deg2rad(0.1)
-    ukf.Q = np.diag([q_pos, q_pos, q_pos, q_vel, q_vel, q_vel, q_rot, q_rot, q_rot]) ** 2
+    # IMU Accelerometer Noise (m/s^2)
+    std_ax = 0.23829836782116545
+    std_ay = 0.10083849265258597
+    std_az = 0.14935521471695387
+    
+    # IMU Gyroscope Noise (rad/s)
+    std_wx = 0.0009033103038896362
+    std_wy = 0.009871855095840803
+    std_wz = 0.005247975255231511
+    
+    # GPS Position Noise (meters)
+    std_gps_x = 0.31866192636365853
+    std_gps_y = 0.29660521335606005
+    std_gps_z = 0.22499545012126337
 
-    ukf.R = np.eye(dim_z) * (5.0 ** 2)
+    # ---------------------------------------------------------
+    # Q Matrix (Process Noise)
+    # ---------------------------------------------------------
+    q_pos_x = 0.5 * std_ax * (dt ** 2)
+    q_pos_y = 0.5 * std_ay * (dt ** 2)
+    q_pos_z = 0.5 * std_az * (dt ** 2)
+    
+    q_vel_x = std_ax * dt
+    q_vel_y = std_ay * dt
+    q_vel_z = std_az * dt
+    
+    q_rot_roll = std_wx * dt
+    q_rot_pitch = std_wy * dt
+    q_rot_yaw = std_wz * dt
+    
+    ukf.Q = np.diag([
+        q_pos_x, q_pos_y, q_pos_z, 
+        q_vel_x, q_vel_y, q_vel_z, 
+        q_rot_roll, q_rot_pitch, q_rot_yaw
+    ]) ** 2
+
+    # ---------------------------------------------------------
+    # R Matrix (Measurement Noise)
+    # ---------------------------------------------------------
+    ukf.R = np.diag([
+        std_gps_x ** 2, 
+        std_gps_y ** 2, 
+        std_gps_z ** 2
+    ])
 
     filtered_states = []
-    gps_idx = 0
-    gps_timestamps = gps_data['timestamp'].values
 
-    for i, row in imu_data.iterrows():
-        t_current = row['timestamp']
+    for i in range(len(imu_data)):
+        imu_row = imu_data.iloc[i]
+        gps_row = synced_gps_data.iloc[i]
 
-        ax = row['accel_x_g'] * 9.80665
-        ay = row['accel_y_g'] * 9.80665
-        az = row['accel_z_g'] * 9.80665
-        wx = np.deg2rad(row['gyro_x_dps'])
-        wy = np.deg2rad(row['gyro_y_dps'])
-        wz = np.deg2rad(row['gyro_z_dps'])
+        ax = imu_row['accel_x_g'] * 9.80665
+        ay = imu_row['accel_y_g'] * 9.80665
+        az = imu_row['accel_z_g'] * 9.80665
+        wx = np.deg2rad(imu_row['gyro_x_dps'])
+        wy = np.deg2rad(imu_row['gyro_y_dps'])
+        wz = np.deg2rad(imu_row['gyro_z_dps'])
 
         imu_accel = [ax, ay, az, wx, wy, wz]
 
@@ -142,14 +339,11 @@ def merge_sensors(gps_data, imu_data, hx, fx, dt):
         for idx in [6, 7, 8]:
             ukf.x[idx] = normalize_angle(ukf.x[idx])
 
-        if gps_idx < len(gps_timestamps) and t_current >= gps_timestamps[gps_idx]:
-            gps_row = gps_data.iloc[gps_idx]
-            z = np.array([gps_row['x'], gps_row['y'], gps_row['z']])
-            ukf.update(z)
-            gps_idx += 1
-            
-            for idx in [6, 7, 8]:
-                ukf.x[idx] = normalize_angle(ukf.x[idx])
+        z = np.array([gps_row['x'], gps_row['y'], gps_row['z']])
+        ukf.update(z)
+        
+        for idx in [6, 7, 8]:
+            ukf.x[idx] = normalize_angle(ukf.x[idx])
 
         filtered_states.append(ukf.x.copy())
 
