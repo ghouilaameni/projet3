@@ -2,6 +2,8 @@ import pandas as pd
 import os
 import pymap3d as pm
 from scipy.interpolate import interp1d
+import numpy as np
+
 
 def get_sensor_data(data_path):
     """
@@ -19,7 +21,15 @@ def get_sensor_data(data_path):
     dropped = initial_count - len(gps_data_raw)
     if dropped > 0:
         print(f"[Filtrage Matériel] {dropped} points supprimés (reception_ok == False).")
-    return gps_data_raw, imu_data
+        
+    magneto_x_init = gps_data_raw['magneto_x'].values[0]
+    magneto_y_init = gps_data_raw['magneto_y'].values[0]
+    magneto_z_init = gps_data_raw['magneto_z'].values[0]
+    
+    init_yaw = calculate_initial_yaw(gps_data_raw, imu_data)
+    print(f"[Orientation Initiale] Yaw initial calculé : {np.degrees(init_yaw):.2f}°")
+    
+    return gps_data_raw, imu_data , init_yaw
 
 
 def project_geodetic_to_enu(gps_data):
@@ -71,3 +81,64 @@ def interpolate_gps(gps_data, imu_data, kind='linear'):
     })
     
     return synced_gps
+
+
+
+def calculate_initial_yaw(gps_data_raw, imu_data):
+    ax = imu_data['accel_x_g'].values[0]
+    ay = imu_data['accel_y_g'].values[0]
+    az = imu_data['accel_z_g'].values[0]
+    
+    mx = gps_data_raw['magneto_x'].values[0]
+    my = gps_data_raw['magneto_y'].values[0]
+    mz = gps_data_raw['magneto_z'].values[0]
+    
+    g = np.array([ax, ay, az])
+    g = g / np.linalg.norm(g)
+    
+    m = np.array([mx, my, mz])
+    m = m / np.linalg.norm(m)
+    
+    east = np.cross(g, m)
+    east = east / np.linalg.norm(east)
+    
+    north = np.cross(east, g)
+    north = north / np.linalg.norm(north)
+    
+    forward = np.array([0, 1, 0]) 
+
+    forward_north = np.dot(forward, north)
+    forward_east = np.dot(forward, east)
+
+    init_yaw = np.arctan2(forward_east, forward_north)
+    
+    return init_yaw
+
+
+def filter_kinematic_spikes(gps_data, max_speed_threshold=12.0):
+    """
+    Exclut les points dont la vitesse instantanée induite dépasse un seuil physique.
+    Utile pour éliminer les bonds instantanés dus aux erreurs de trajets multiples.
+    """
+    df = gps_data.copy()
+    
+    dt = df["timestamp"].diff()
+    dx = df['x'].diff()
+    dy = df['y'].diff()
+    
+    distance_step = np.sqrt(dx**2 + dy**2)
+    
+    dt_protected = np.where(dt == 0, 0.001, dt)
+    calculated_speed = distance_step / dt_protected
+    
+    speed_mask = (calculated_speed <= max_speed_threshold) | calculated_speed.isna()
+    
+    initial_count = len(df)
+    df = df[speed_mask].reset_index(drop=True)
+    
+    dropped = initial_count - len(df)
+    if dropped > 0:
+        print(f"[Filtrage Cinématique] {dropped} points supprimés (vitesse > {max_speed_threshold} m/s).")
+        
+    return df
+

@@ -16,7 +16,7 @@ from sensors.LIDAR import LIDAR
 from sensors.GNSS import GNSS
 from sensors.IMU import initialize_sensors, read_IMU
 from utils import Button, LED, create_acquisition_directory, CSVHandler
-from utils.data_utils import get_sensor_data, interpolate_gps, project_geodetic_to_enu
+from utils.data_utils import filter_kinematic_spikes, get_sensor_data, interpolate_gps, project_geodetic_to_enu
 from postprocessing.merge_sensors import (
     merge_sensors, smooth_trajectory, hx, fx,
 )
@@ -77,7 +77,7 @@ def start_acquisition(state, led):
         "timestamp", "imu_index",
         "accel_x_g", "accel_y_g", "accel_z_g",
         "gyro_x_dps", "gyro_y_dps", "gyro_z_dps",
-        "magneto_x_dps", "magneto_y_dps", "magneto_z_dps",
+        "magneto_x", "magneto_y", "magneto_z",
     ])
 
     state["csv_gnss"] = CSVHandler(str(session_dir / "gnss.csv"))
@@ -232,7 +232,7 @@ def run_postprocessing(session_dir):
 
     try:
         # 1. Charger les données brutes
-        raw_gps_data, imu_data = get_sensor_data(session_dir)
+        raw_gps_data, imu_data, init_yaw = get_sensor_data(session_dir)
 
         # 2. Sauvegarder l'origine GPS pour la reconversion
         lat0 = raw_gps_data['latitude_dd'].iloc[0]
@@ -242,22 +242,25 @@ def run_postprocessing(session_dir):
 
         # 3. Projection géodésique → ENU
         df_enu = project_geodetic_to_enu(raw_gps_data)
-        df_enu["z"] = df_enu["z"] * 0  # Altitude GPS trop bruitée
-        df_enu_sync = interpolate_gps(df_enu, imu_data, kind='linear')
-        # 4. Fusion UKF
+        df_enu["z"] = df_enu["z"] * 0 
+        
+        # 4. Filtrage cinématique (ex : supprimer les points GPS avec vitesse > 10 m/s)
+        df_kinematic = filter_kinematic_spikes(df_enu, max_speed_threshold=10)
+
+        # 5. Interpolation GPS → IMU
+        df_enu_sync = interpolate_gps(df_kinematic, imu_data, kind='linear')
+        
+        # 6. Fusion UKF
         imu_freq = ACCEL_FREQ  # Utilise la fréquence configurée
         dt = 1.0 / imu_freq
         print(f"[Post-traitement] Fusion UKF ({len(imu_data)} IMU, {len(df_enu_sync)} GPS, dt={dt:.6f}s)...")
-
-        filtered_data_df = merge_sensors(df_enu_sync, imu_data, hx, fx, dt)
+        filtered_data_df = merge_sensors(df_enu_sync, imu_data, hx, fx, dt, init_yaw=init_yaw)
         print(f"[Post-traitement] Fusion terminée : {len(filtered_data_df)} points.")
 
-        # 5. Lissage Savitzky-Golay
-        # smooth_trajectory utilise window_size=500 par défaut,
-        # il faut au moins 501 points IMU sinon le filtre échoue.
+        # 8. Lissage Savitzky-Golay
         df_final = smooth_trajectory(filtered_data_df)
 
-        # 6. Reconversion ENU → latitude/longitude
+        # 9. Reconversion ENU → latitude/longitude
         df_final = project_enu_to_geodetic(df_final, lat0, lon0, alt0)
     
         
@@ -269,11 +272,11 @@ def run_postprocessing(session_dir):
         df_gpx = df_gpx.iloc[:min_len]
         imu_timestamps = imu_timestamps[:min_len]
 
-        # 8. Export GPX
+        # 10. Export GPX
         gpx_path = os.path.join(session_dir, "trajectory_fused.gpx")
         export_to_gpx(df_gpx, gpx_path, timestamps=imu_timestamps)
 
-        # 9. Export carte HTML
+        # 11. Export carte HTML
         html_path = os.path.join(session_dir, "trajectory_map.html")
         export_to_html_map(df_gpx, html_path)
 
