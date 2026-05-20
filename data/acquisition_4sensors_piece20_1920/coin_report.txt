@@ -1,0 +1,13 @@
+Rapport comptage de pièces multi-capteurs
+=========================================
+
+Image : data/acquisition_4sensors_piece20_1920/images/frame_000039.jpg
+Scan LiDAR : data/acquisition_4sensors_piece20_1920/scans/scan_000019.csv
+Décalage image/scan : 0.039 s
+Diamètre référence : 22.25 mm
+Échelle : 0.049076 mm/px
+Total détecté fiable : 0.20 EUR
+
+Distance LiDAR : 0.258 m
+Écart-type LiDAR : 2.055 m
+Points LiDAR utilisés : 81

@@ -147,18 +147,32 @@ def camera_worker(camera, calibration, state, lock, stop_event, extension="jpg")
 def lidar_worker(lidar, state, lock, stop_event):
     while not stop_event.is_set():
         try:
-            timestamp, _scan, points = lidar.read_scan()
+            timestamp, raw_scan, points = lidar.read_scan()
+
             with lock:
                 if state["is_acquiring"]:
                     idx = state["scan_index"]
-                    path = lidar.save_scan_sequence(
+
+                    # 1. Sauvegarder le scan
+                    lidar.save_scan_sequence(
                         scan=points,
                         directory=state["scans_dir"],
                         index=idx,
                     )
-                    state["csv_scans"].append_row([timestamp, path])
+
+                    # 2. Reconstruire explicitement le chemin du fichier sauvegardé
+                    scan_path = state["scans_dir"] / f"scan_{idx:06d}.csv"
+
+                    # 3. Écrire timestamp + chemin dans timestamps_scans.csv
+                    state["csv_scans"].append_row([
+                        timestamp,
+                        str(scan_path),
+                    ])
+
                     state["scan_index"] += 1
+
         except Exception:
+            print("[ERREUR LIDAR]")
             traceback.print_exc()
             time.sleep(0.1)
 

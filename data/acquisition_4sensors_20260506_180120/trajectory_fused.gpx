@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="ITIPhone-UKF-Fusion"
+     xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>ITIPhone Fused Trajectory</name>
+    <trkseg>
+      <trkpt lat="49.38463252" lon="1.06861951">
+        <ele>74.13</ele>
+        <time>2026-05-06T16:01:20Z</time>
+      </trkpt>
+      <trkpt lat="49.38463166" lon="1.06862253">
+        <ele>73.45</ele>
+        <time>2026-05-06T16:01:23Z</time>
+      </trkpt>
+      <trkpt lat="49.38463105" lon="1.06862303">
+        <ele>72.80</ele>
+        <time>2026-05-06T16:01:25Z</time>
+      </trkpt>
+      <trkpt lat="49.38463951" lon="1.06861135">
+        <ele>72.18</ele>
+        <time>2026-05-06T16:01:27Z</time>
+      </trkpt>
+      <trkpt lat="49.38465606" lon="1.06858892">
+        <ele>71.99</ele>
+        <time>2026-05-06T16:01:29Z</time>
+      </trkpt>
+      <trkpt lat="49.38467421" lon="1.06855915">
+        <ele>72.30</ele>
+        <time>2026-05-06T16:01:31Z</time>
+      </trkpt>
+      <trkpt lat="49.38468874" lon="1.06854763">
+        <ele>72.86</ele>
+        <time>2026-05-06T16:01:33Z</time>
+      </trkpt>
+      <trkpt lat="49.38469952" lon="1.06854924">
+        <ele>73.45</ele>
+        <time>2026-05-06T16:01:36Z</time>
+      </trkpt>
+      <trkpt lat="49.38471516" lon="1.06855350">
+        <ele>73.93</ele>
+        <time>2026-05-06T16:01:38Z</time>
+      </trkpt>
+      <trkpt lat="49.38473413" lon="1.06854708">
+        <ele>74.31</ele>
+        <time>2026-05-06T16:01:40Z</time>
+      </trkpt>
+      <trkpt lat="49.38475174" lon="1.06854566">
+        <ele>74.54</ele>
+        <time>2026-05-06T16:01:42Z</time>
+      </trkpt>
+      <trkpt lat="49.38476867" lon="1.06855824">
+        <ele>74.66</ele>
+        <time>2026-05-06T16:01:44Z</time>
+      </trkpt>
+      <trkpt lat="49.38478518" lon="1.06858407">
+        <ele>74.71</ele>
+        <time>2026-05-06T16:01:46Z</time>
+      </trkpt>
+      <trkpt lat="49.38480464" lon="1.06860168">
+        <ele>74.75</ele>
+        <time>2026-05-06T16:01:48Z</time>
+      </trkpt>
+      <trkpt lat="49.38482968" lon="1.06860470">
+        <ele>74.79</ele>
+        <time>2026-05-06T16:01:51Z</time>
+      </trkpt>
+      <trkpt lat="49.38485985" lon="1.06858835">
+        <ele>74.82</ele>
+        <time>2026-05-06T16:01:53Z</time>
+      </trkpt>
+      <trkpt lat="49.38489661" lon="1.06857824">
+        <ele>74.80</ele>
+        <time>2026-05-06T16:01:55Z</time>
+      </trkpt>
+      <trkpt lat="49.38493902" lon="1.06857275">
+        <ele>74.76</ele>
+        <time>2026-05-06T16:01:57Z</time>
+      </trkpt>
+      <trkpt lat="49.38497839" lon="1.06856211">
+        <ele>74.73</ele>
+        <time>2026-05-06T16:01:59Z</time>
+      </trkpt>
+      <trkpt lat="49.38501072" lon="1.06854314">
+        <ele>74.70</ele>
+        <time>2026-05-06T16:02:01Z</time>
+      </trkpt>
+      <trkpt lat="49.38504263" lon="1.06851963">
+        <ele>74.70</ele>
+        <time>2026-05-06T16:02:04Z</time>
+      </trkpt>
+      <trkpt lat="49.38507441" lon="1.06850868">
+        <ele>74.70</ele>
+        <time>2026-05-06T16:02:06Z</time>
+      </trkpt>
+      <trkpt lat="49.38510177" lon="1.06850753">
+        <ele>74.68</ele>
+        <time>2026-05-06T16:02:08Z</time>
+      </trkpt>
+      <trkpt lat="49.38512433" lon="1.06850422">
+        <ele>74.69</ele>
+        <time>2026-05-06T16:02:10Z</time>
+      </trkpt>
+      <trkpt lat="49.38514099" lon="1.06850504">
+        <ele>74.70</ele>
+        <time>2026-05-06T16:02:12Z</time>
+      </trkpt>
+      <trkpt lat="49.38515007" lon="1.06849802">
+        <ele>74.70</ele>
+        <time>2026-05-06T16:02:14Z</time>
+      </trkpt>
+      <trkpt lat="49.38516082" lon="1.06850039">
+        <ele>74.71</ele>
+        <time>2026-05-06T16:02:16Z</time>
+      </trkpt>
+      <trkpt lat="49.38517103" lon="1.06851538">
+        <ele>74.71</ele>
+        <time>2026-05-06T16:02:18Z</time>
+      </trkpt>
+      <trkpt lat="49.38517434" lon="1.06852710">
+        <ele>74.69</ele>
+        <time>2026-05-06T16:02:21Z</time>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>

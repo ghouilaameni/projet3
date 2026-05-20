@@ -13,9 +13,9 @@ def plot_GNSS(file_path):
     out_path,filename = os.path.split(file_path)
     data = pd.read_csv(file_path)
 
-    m = folium.Map(location=[data['Latitude'][0], data['Longitude'][0]], zoom_start=12)
+    m = folium.Map(location=[data['latitude_dd'][0], data['longitude_dd'][0]], zoom_start=12)
 
-    points = list(zip(data['Latitude'], data['Longitude']))
+    points = list(zip(data['latitude_dd'], data['longitude_dd']))
     folium.PolyLine(points, color="blue", weight=2.5, opacity=1).add_to(m)
 
     m.save(out_path+filename.replace('.csv','.html'))
