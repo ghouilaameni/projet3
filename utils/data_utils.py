@@ -1,7 +1,7 @@
 import pandas as pd
 import os
 import pymap3d as pm
-
+from scipy.interpolate import interp1d
 
 def get_sensor_data(data_path):
     """
@@ -50,3 +50,24 @@ def project_geodetic_to_enu(gps_data):
     df['z'] = u
     
     return df
+
+def interpolate_gps(gps_data, imu_data, kind='linear'):
+    """
+    Interpolates GPS coordinates to match IMU timestamps.
+    kind: 'linear' or 'quadratic'
+    """
+    t_gps = gps_data['timestamp'].values
+    t_imu = imu_data['timestamp'].values
+    
+    interp_x = interp1d(t_gps, gps_data['x'].values, kind=kind, fill_value="extrapolate")
+    interp_y = interp1d(t_gps, gps_data['y'].values, kind=kind, fill_value="extrapolate")
+    interp_z = interp1d(t_gps, gps_data['z'].values, kind=kind, fill_value="extrapolate")
+    
+    synced_gps = pd.DataFrame({
+        'timestamp': t_imu,
+        'x': interp_x(t_imu),
+        'y': interp_y(t_imu),
+        'z': interp_z(t_imu)
+    })
+    
+    return synced_gps

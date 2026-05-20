@@ -16,7 +16,7 @@ from sensors.LIDAR import LIDAR
 from sensors.GNSS import GNSS
 from sensors.IMU import initialize_sensors, read_IMU
 from utils import Button, LED, create_acquisition_directory, CSVHandler
-from utils.data_utils import get_sensor_data, project_geodetic_to_enu
+from utils.data_utils import get_sensor_data, interpolate_gps, project_geodetic_to_enu
 from postprocessing.merge_sensors import (
     merge_sensors, smooth_trajectory, hx, fx,
 )
@@ -234,13 +234,6 @@ def run_postprocessing(session_dir):
         # 1. Charger les données brutes
         raw_gps_data, imu_data = get_sensor_data(session_dir)
 
-        if len(raw_gps_data) < 2:
-            print("[Post-traitement] Pas assez de points GPS, abandon.")
-            return
-        if len(imu_data) < 10:
-            print("[Post-traitement] Pas assez de données IMU, abandon.")
-            return
-
         # 2. Sauvegarder l'origine GPS pour la reconversion
         lat0 = raw_gps_data['latitude_dd'].iloc[0]
         lon0 = raw_gps_data['longitude_dd'].iloc[0]
@@ -250,30 +243,24 @@ def run_postprocessing(session_dir):
         # 3. Projection géodésique → ENU
         df_enu = project_geodetic_to_enu(raw_gps_data)
         df_enu["z"] = df_enu["z"] * 0  # Altitude GPS trop bruitée
-
+        df_enu_sync = interpolate_gps(df_enu, imu_data, kind='linear')
         # 4. Fusion UKF
         imu_freq = ACCEL_FREQ  # Utilise la fréquence configurée
         dt = 1.0 / imu_freq
-        print(f"[Post-traitement] Fusion UKF ({len(imu_data)} IMU, {len(df_enu)} GPS, dt={dt:.6f}s)...")
+        print(f"[Post-traitement] Fusion UKF ({len(imu_data)} IMU, {len(df_enu_sync)} GPS, dt={dt:.6f}s)...")
 
-        filtered_data_df = merge_sensors(df_enu, imu_data, hx, fx, dt)
+        filtered_data_df = merge_sensors(df_enu_sync, imu_data, hx, fx, dt)
         print(f"[Post-traitement] Fusion terminée : {len(filtered_data_df)} points.")
 
         # 5. Lissage Savitzky-Golay
         # smooth_trajectory utilise window_size=500 par défaut,
         # il faut au moins 501 points IMU sinon le filtre échoue.
-        if len(filtered_data_df) < 502:
-            print(f"[Post-traitement] Acquisition trop courte ({len(filtered_data_df)} points), lissage avec fenêtre réduite.")
-            window = max(5, len(filtered_data_df) // 2)
-            if window % 2 == 0:
-                window += 1
-            df_final = smooth_trajectory(filtered_data_df, window_size=window)
-        else:
-            df_final = smooth_trajectory(filtered_data_df)
+        df_final = smooth_trajectory(filtered_data_df)
 
         # 6. Reconversion ENU → latitude/longitude
         df_final = project_enu_to_geodetic(df_final, lat0, lon0, alt0)
-
+    
+        
         # 7. Sous-échantillonnage à ~1 Hz pour le GPX
         step = max(1, imu_freq)
         df_gpx = df_final.iloc[::step].reset_index(drop=True)
