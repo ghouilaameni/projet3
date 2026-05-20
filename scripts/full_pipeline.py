@@ -254,7 +254,7 @@ def run_postprocessing(session_dir):
         imu_freq = ACCEL_FREQ  # Utilise la fréquence configurée
         dt = 1.0 / imu_freq
         print(f"[Post-traitement] Fusion UKF ({len(imu_data)} IMU, {len(df_enu_sync)} GPS, dt={dt:.6f}s)...")
-        filtered_data_df = merge_sensors(df_enu_sync, imu_data, hx, fx, dt, init_yaw=init_yaw)
+        filtered_data_df = merge_sensors(df_enu_sync, imu_data, hx, fx, dt, init_yaw=init_yaw, method="ukf")
         print(f"[Post-traitement] Fusion terminée : {len(filtered_data_df)} points.")
 
         # 8. Lissage Savitzky-Golay

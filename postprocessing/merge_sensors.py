@@ -1,14 +1,8 @@
 import numpy as np
 import pandas as pd
-from filterpy.common import Q_discrete_white_noise
-from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation as R
 from filterpy.kalman import UnscentedKalmanFilter, MerweScaledSigmaPoints
-import os
-import pymap3d as pm
-from scipy.linalg import svd
 import plotly.graph_objects as go
-import matplotlib.pyplot as plt 
 from scipy.signal import savgol_filter
 from filterpy.kalman import ExtendedKalmanFilter
 
@@ -237,11 +231,16 @@ def hx(state):
     return np.array([state[0], state[1], state[2]])
 
 
-import numpy as np
-import pandas as pd
-from filterpy.kalman import UnscentedKalmanFilter, MerweScaledSigmaPoints
+def merge_sensors(synced_gps_data, imu_data, hx, fx, dt, init_yaw = 0.0, method = "ukf"):
+    if method == "ukf":
+        return merge_sensors_ukf(synced_gps_data, imu_data, hx, fx, dt, init_yaw)
+    elif method == "ekf":
+        return merge_sensors_ekf(synced_gps_data, imu_data, hx, fx, dt, init_yaw)
+    else:
+        raise ValueError("Invalid method. Choose 'ukf' or 'ekf'.")
+    
 
-def merge_sensors(synced_gps_data, imu_data, hx, fx, dt, init_yaw = 0.0):
+def merge_sensors_ukf(synced_gps_data, imu_data, hx, fx, dt, init_yaw = 0.0):
     dim_x = 9
     dim_z = 3
 
