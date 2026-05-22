@@ -74,15 +74,23 @@ def choose_image_and_scan(acquisition_dir, image_index=None):
 
 
 def preprocess_image(image, debug_dir):
-    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    """
+    PrÃ©processing avec le canal S de HSV.
 
-    blur = cv2.medianBlur(gray, 5)
+    Au lieu de convertir en niveaux de gris, on convertit l'image BGR en HSV
+    puis on utilise uniquement le canal S = saturation.
+    """
+    hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+
+    h, s, v = cv2.split(hsv)
+
+    blur = cv2.medianBlur(s, 5)
 
     _, binary = cv2.threshold(
         blur,
         0,
         255,
-        cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU
+        cv2.THRESH_BINARY + cv2.THRESH_OTSU
     )
 
     kernel = np.ones((5, 5), np.uint8)
@@ -91,11 +99,13 @@ def preprocess_image(image, debug_dir):
     binary = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, kernel)
 
     debug_dir.mkdir(parents=True, exist_ok=True)
-    cv2.imwrite(str(debug_dir / "debug_gray.png"), gray)
+
+    cv2.imwrite(str(debug_dir / "debug_h.png"), h)
+    cv2.imwrite(str(debug_dir / "debug_s.png"), s)
+    cv2.imwrite(str(debug_dir / "debug_v.png"), v)
     cv2.imwrite(str(debug_dir / "debug_binary.png"), binary)
 
     return binary
-
 
 def detect_coins(image, debug_dir, min_area=500, min_circularity=0.70):
     binary = preprocess_image(image, debug_dir)
@@ -184,14 +194,14 @@ def classify_coin(diameter_mm):
 
 def read_lidar_distance(scan_path, front_angle_deg=0.0, cone_deg=8.0):
     """
-    Lit un scan LiDAR déjà filtré pendant l'acquisition.
+    Lit un scan LiDAR dÃ©jÃ  filtrÃ© pendant l'acquisition.
     Comme MIN_DETECTION_ANGLE = -5 et MAX_DETECTION_ANGLE = 5,
-    on considère que tous les points du fichier sont devant le LiDAR.
+    on considÃ¨re que tous les points du fichier sont devant le LiDAR.
 
     Retourne :
-    - distance médiane au plan en mètres
-    - écart-type en mètres
-    - nombre de points utilisés
+    - distance mÃ©diane au plan en mÃ¨tres
+    - Ã©cart-type en mÃ¨tres
+    - nombre de points utilisÃ©s
     """
     rows = read_csv_rows(scan_path)
 
@@ -209,7 +219,7 @@ def read_lidar_distance(scan_path, front_angle_deg=0.0, cone_deg=8.0):
 
             distance = math.sqrt(x * x + y * y)
 
-            # Si les valeurs sont en mm, on convertit en mètres.
+            # Si les valeurs sont en mm, on convertit en mÃ¨tres.
             if distance > 20:
                 distance = distance / 1000.0
 
@@ -333,9 +343,9 @@ def main():
         image_index=args.image_index
     )
 
-    print("Image utilisée :", image_path)
-    print("Scan LiDAR utilisé :", scan_path)
-    print(f"Décalage image/scan : {dt:.3f} s")
+    print("Image utilisÃ©e :", image_path)
+    print("Scan LiDAR utilisÃ© :", scan_path)
+    print(f"DÃ©calage image/scan : {dt:.3f} s")
 
     image = cv2.imread(str(image_path))
 
@@ -345,24 +355,24 @@ def main():
     coins = detect_coins(image, debug_dir)
 
     if not coins:
-        raise RuntimeError("Aucune pièce détectée. Vérifie le fond, la lumière et le debug_binary.png.")
+        raise RuntimeError("Aucune piÃ¨ce dÃ©tectÃ©e. VÃ©rifie le fond, la lumiÃ¨re et le debug_binary.png.")
 
     preview_path = acquisition_dir / "coins_preview.png"
     save_preview(image, coins, preview_path)
 
     print()
-    print(f"Prévisualisation créée : {preview_path}")
-    print("Ouvre cette image pour voir les indices des pièces.")
+    print(f"PrÃ©visualisation crÃ©Ã©e : {preview_path}")
+    print("Ouvre cette image pour voir les indices des piÃ¨ces.")
     print()
 
     for i, coin in enumerate(coins):
         print(
-            f"#{i} : diamètre_px={coin['diameter_px']:.1f}, "
-            f"circularité={coin['circularity']:.2f}"
+            f"#{i} : diamÃ¨tre_px={coin['diameter_px']:.1f}, "
+            f"circularitÃ©={coin['circularity']:.2f}"
         )
 
     if args.reference_index is None:
-        reference_index = int(input("\nIndice de la pièce de référence : "))
+        reference_index = int(input("\nIndice de la piÃ¨ce de rÃ©fÃ©rence : "))
     else:
         reference_index = args.reference_index
 
@@ -370,7 +380,9 @@ def main():
     mm_per_px = args.reference_diameter_mm / reference_coin["diameter_px"]
 
     print()
-    print(f"Échelle calculée : {mm_per_px:.5f} mm/px")
+    print(f"Ã‰chelle calculÃ©e : {mm_per_px:.5f} mm/px")
+
+    MAX_ERROR_MM = 0.1
 
     results = []
     total = 0.0
@@ -379,9 +391,9 @@ def main():
         diameter_mm = coin["diameter_px"] * mm_per_px
         value, official_diameter, error = classify_coin(diameter_mm)
 
-        if error <= 0.8:
+        total += value
+        if error <= MAX_ERROR_MM:
             status = "OK"
-            total += value
         else:
             status = "INCERTAIN"
 
@@ -400,56 +412,37 @@ def main():
     )
 
     print()
-    print("Résultats :")
+    print("RÃ©sultats :")
     for i, result in enumerate(results):
         print(
-            f"Pièce #{i} : {result['value']:.2f} EUR | "
+            f"PiÃ¨ce #{i} : {result['value']:.2f} EUR | "
             f"{result['diameter_mm']:.2f} mm | "
             f"erreur {result['error_mm']:.2f} mm | "
             f"{result['status']}"
         )
 
     print()
-    print(f"Total détecté fiable : {total:.2f} EUR")
+    print(f"Total dÃ©tectÃ© fiable : {total:.2f} EUR")
 
     if lidar_distance is not None:
         print(f"Distance LiDAR au plan : {lidar_distance:.3f} m")
-        print(f"Écart-type LiDAR : {lidar_std:.3f} m")
-        print(f"Points LiDAR utilisés : {lidar_points}")
+        print(f"Ã‰cart-type LiDAR : {lidar_std:.3f} m")
+        print(f"Points LiDAR utilisÃ©s : {lidar_points}")
     else:
         print("Distance LiDAR non exploitable.")
 
     annotated = annotate_image(image, results, total)
 
     output_image = acquisition_dir / "coin_result.png"
-    output_csv = acquisition_dir / "coin_result.csv"
-    output_report = acquisition_dir / "coin_report.txt"
 
     cv2.imwrite(str(output_image), annotated)
-    save_results_csv(results, output_csv)
-
-    with open(output_report, "w") as file:
-        file.write("Rapport comptage de pièces multi-capteurs\n")
-        file.write("=========================================\n\n")
-        file.write(f"Image : {image_path}\n")
-        file.write(f"Scan LiDAR : {scan_path}\n")
-        file.write(f"Décalage image/scan : {dt:.3f} s\n")
-        file.write(f"Diamètre référence : {args.reference_diameter_mm:.2f} mm\n")
-        file.write(f"Échelle : {mm_per_px:.6f} mm/px\n")
-        file.write(f"Total détecté fiable : {total:.2f} EUR\n\n")
-
-        if lidar_distance is not None:
-            file.write(f"Distance LiDAR : {lidar_distance:.3f} m\n")
-            file.write(f"Écart-type LiDAR : {lidar_std:.3f} m\n")
-            file.write(f"Points LiDAR utilisés : {lidar_points}\n")
-        else:
-            file.write("Distance LiDAR non exploitable.\n")
 
     print()
-    print("Fichiers générés :")
+    print("Fichiers générées :")
     print(output_image)
-    print(output_csv)
-    print(output_report)
+    print(debug_dir / "debug_h.png")
+    print(debug_dir / "debug_s.png")
+    print(debug_dir / "debug_v.png")
     print(debug_dir / "debug_binary.png")
 
 
