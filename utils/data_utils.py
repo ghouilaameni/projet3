@@ -22,11 +22,20 @@ def get_sensor_data(data_path):
     if dropped > 0:
         print(f"[Filtrage Matériel] {dropped} points supprimés (reception_ok == False).")
         
-    magneto_x_init = gps_data_raw['magneto_x'].values[0]
-    magneto_y_init = gps_data_raw['magneto_y'].values[0]
-    magneto_z_init = gps_data_raw['magneto_z'].values[0]
-    
-    init_yaw = calculate_initial_yaw(gps_data_raw, imu_data)
+    try : 
+        magneto_x_init = gps_data_raw['magneto_x'].values[0]
+        magneto_y_init = gps_data_raw['magneto_y'].values[0]
+        magneto_z_init = gps_data_raw['magneto_z'].values[0]
+        init_yaw = calculate_initial_yaw(gps_data_raw, imu_data)
+    except Exception as e:
+        try : 
+            magneto_x_init = gps_data_raw['magneto_x_dps'].values[0]
+            magneto_y_init = gps_data_raw['magneto_y_dps'].values[0]
+            magneto_z_init = gps_data_raw['magneto_z_dps'].values[0]
+            init_yaw = calculate_initial_yaw(gps_data_raw, imu_data)
+        except Exception as e:
+            print(f"[Erreur de Chargement] Impossible de charger les données magnétiques : {e}")
+            init_yaw = 0.0
     print(f"[Orientation Initiale] Yaw initial calculé : {np.degrees(init_yaw):.2f}°")
     
     return gps_data_raw, imu_data , init_yaw

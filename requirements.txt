@@ -11,3 +11,5 @@ pymap3d
 ipykernel
 jupyterlab
 plotly
+tqdm 
+gpxpy
