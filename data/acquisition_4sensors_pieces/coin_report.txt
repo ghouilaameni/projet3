@@ -1,0 +1,13 @@
+Rapport comptage de pièces multi-capteurs
+=========================================
+
+Image : data/acquisition_4sensors_full_pieces_bk_blc/images/frame_000034.jpg
+Scan LiDAR : data/acquisition_4sensors_full_pieces_bk_blc/scans/scan_000017.csv
+Décalage image/scan : 0.047 s
+Diamètre référence : 18.75 mm
+Échelle : 0.266389 mm/px
+Total détecté fiable : 4.87 EUR
+
+Distance LiDAR : 0.552 m
+Écart-type LiDAR : 1.041 m
+Points LiDAR utilisés : 111
